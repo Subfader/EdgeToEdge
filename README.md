@@ -4,6 +4,8 @@
 
 EdgeToEdge was made for the MacBook Pro with PROLED XDR Display, whose small camera pill leaves almost the whole top of the screen free. It works the same on every MacBook Pro and MacBook Air with a notch.
 
+Browse in Photos as usual and press **⌥Space** to see your selection edge to edge. Press **⌥Space** or **Esc** again to go back to Photos.
+
 ## The problem
 
 When Photos goes fullscreen, the photo stops below the camera. macOS keeps the band across the top of the screen, on both sides of the notch or pill, for the menu bar and leaves it black. That band is 3–4 % of the screen's height.
