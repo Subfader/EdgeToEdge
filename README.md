@@ -1,74 +1,123 @@
 # EdgeToEdge
 
-Edge-to-edge viewing for the Photos app on MacBooks with a camera notch or pill.
+**See your Apple Photos on the whole screen of a MacBook with a camera notch or pill, including the strips beside the camera.**
 
-In fullscreen, macOS keeps the strips beside the camera cutout for the menu bar and paints them black, so Photos never uses the top ~47 pt of the panel. EdgeToEdge shows your Photos selection in a window that covers **every pixel of the panel**, including the strips around the cutout.
+EdgeToEdge was made for the MacBook Pro with PROLED XDR Display, whose small camera pill leaves almost the whole top of the screen free. It works the same on every MacBook Pro and MacBook Air with a notch.
 
-## Why this isn't a Photos plug-in
+## The problem
 
-Photos has no extension point for its viewer. Editing, sharing and project extensions can't change how Photos goes fullscreen. Photos is also protected by System Integrity Protection, so code can't be injected into it. EdgeToEdge therefore works alongside Photos instead:
+When Photos goes fullscreen, the photo stops below the camera. macOS keeps the band across the top of the screen, on both sides of the notch or pill, for the menu bar and leaves it black. That band is 3–4 % of the screen's height.
 
-1. You browse in Photos as usual and press **⌥Space**.
-2. EdgeToEdge asks Photos what is selected (AppleScript) and loads those items from your library (PhotoKit). It uses the full-quality file with your edits, downloads from iCloud when needed, and keeps HDR.
-3. It shows them in a borderless window at screen-saver level, above the menu bar, sized to the whole display.
+On the PROLED XDR Display, black pixels are switched off. In fullscreen Photos the top of the screen looks like a thick bezel, even though it's working screen with only a small pill in the middle.
 
-## Build and install
+## What EdgeToEdge does
 
-You need Command Line Tools (`xcode-select --install`). Xcode isn't required.
+It shows what you've selected in Photos on every pixel of the screen, the band beside the camera included. You choose between two modes:
+
+- **Fit** shows the whole photo at the full height of the screen. 3:2, 4:3 and portrait photos come out 3–4 % larger than in Photos, and their top edge runs up beside the camera. Wider photos, such as 16:9, are limited by the screen's width and look the same as in Photos.
+- **Fill** crops the photo so it covers the entire screen, the corners beside the camera included.
+
+In both modes only the small area right behind the notch or pill is hidden. With the PROLED pill, that's very little.
+
+It keeps what Photos does well: your edits, HDR using the display's full XDR headroom, originals downloaded from iCloud, RAW files and video. On the PROLED MacBook Pro you can swipe and pinch on the screen itself.
+
+## How it works
+
+Photos has no plug-in point for its viewer, and System Integrity Protection keeps other code out of it. EdgeToEdge therefore works next to Photos:
+
+1. Browse in Photos as usual and press **⌥Space**.
+2. EdgeToEdge asks Photos what's selected (AppleScript) and loads it from your library with PhotoKit: the full-quality version with your edits, in HDR.
+3. It shows it in a borderless window above the menu bar that covers the whole display.
+4. Press **Esc** to go back to Photos, at the photo you ended on.
+
+## Requirements
+
+- A MacBook with a camera notch or pill: the MacBook Pro with PROLED XDR Display, a 14- or 16-inch MacBook Pro from 2021 or later, or a MacBook Air with M2 or later. EdgeToEdge runs on other Macs too, but there's no hidden band to gain there.
+- macOS 15 or later. Touch-screen gestures need macOS 27.
+- The Command Line Tools for macOS 27 or later, to build it (`xcode-select --install`). Xcode isn't needed.
+- Your library must be the **System Photo Library**, because PhotoKit can only read that one.
+
+## Install
 
 ```bash
+git clone https://github.com/Subfader/EdgeToEdge.git
+cd EdgeToEdge
 ./build.sh
-```
-
-`build.sh` builds the app and installs it to `/Applications`, outside iCloud-synced folders such as Documents. If EdgeToEdge is running, it's restarted with the new version. Start it the first time with:
-
-```bash
 open /Applications/EdgeToEdge.app
 ```
 
-A ↖↘ icon appears in the menu bar. To start EdgeToEdge automatically, add it under System Settings › General › Login Items.
+`build.sh` compiles the app and installs it to `/Applications`. If EdgeToEdge is already running, it's restarted with the new version.
 
-On first use macOS asks for two permissions:
+A ↖↘ icon appears in the menu bar. To start EdgeToEdge at login, add it under System Settings › General › Login Items.
 
-- **Automation → Photos**, so EdgeToEdge can read the selection.
-- **Photos library access**, so it can load the images.
+On first use macOS asks for these permissions:
 
-`build.sh` signs with your Apple Development certificate when one is present, so the permissions survive rebuilds.
+- **Automation → Photos**, so EdgeToEdge can read what's selected in Photos.
+- **Photos** library access, so it can load the photos.
+- **Device Control and Data Access** (called Accessibility before macOS 27). This one is optional; see [Back to Photos](#back-to-photos).
+
+`build.sh` signs the app with your Apple Development certificate if you have one, so the permissions survive rebuilds. Otherwise it signs ad hoc, and macOS may ask again after each rebuild.
 
 ## Use
 
-Press **⌥Space**. No selection is needed. What opens depends on what's selected in Photos:
+Press **⌥Space**, or choose **Show Photos Edge-to-Edge** from the menu-bar icon. No selection is needed. What opens depends on Photos:
 
 | In Photos | EdgeToEdge shows |
 | --- | --- |
-| One photo open or selected | That photo; browse its album (when opened from one) or the whole library in date order from there |
-| Several selected | Only those |
+| One photo open | That photo. ← → step through the album you opened it from, or else the whole library in date order |
+| One photo selected in the grid | That photo, then the whole library in date order |
+| Several photos selected | Only those |
 | Nothing selected, or Photos closed | The whole library, starting at the newest |
 
-When a photo is open, Photos names an album in its reply; if that's one of your albums (or a smart album such as Favourites), ←/→ follow it. A single photo selected in the grid falls back to the library; to step through just one album from the grid, select its photos with ⌘A first.
+To step through just one album from the grid, select its photos with ⌘A first.
 
-| Touch screen / trackpad / mouse | Keys | Action |
-| --- | --- | --- |
-| Swipe or drag sideways; two-finger swipe on the trackpad | ← → | Previous / next |
-| Pinch; mouse wheel | Z, + − 0 | Zoom (Z toggles actual pixels) |
-| Double-tap / double-click; two-finger double-tap on the trackpad | | Zoom to actual pixels and back |
-| Drag while zoomed; two-finger scroll on the trackpad | | Move around |
-| | F | Switch between Fit and Fill (remembered) |
-| | Space | Play / pause video |
-| | Esc, Q or ⌥Space | Close and return to Photos, at the photo you were last on |
+| Action | Touch screen | Trackpad / mouse | Keys |
+| --- | --- | --- | --- |
+| Previous / next | Swipe | Two-finger swipe; drag | ← → |
+| Zoom | Pinch | Pinch; scroll wheel | + − (0 resets) |
+| Actual pixels and back | Double-tap | Double-click; two-finger double-tap | Z |
+| Move around while zoomed | Drag | Drag; two-finger scroll | |
+| Switch Fit / Fill (remembered) | | | F |
+| Play / pause video | | | Space |
+| Close and go back to Photos | | | Esc, Q or ⌥Space |
 
-Photos are requested from Photos itself at screen size, in HDR. The current photo loads first, then the next ones ahead. Photos you've seen stay in memory (up to an eighth of your RAM, at most 2 GB). RAW files take Photos about 1.5 s to render the first time; a lower-resolution version shows meanwhile. When you zoom in, EdgeToEdge loads the full-size image once and redraws only the visible part, sharp.
+Fit / Fill can also be switched from the menu-bar icon.
 
-- **Fit** shows the whole photo using the full panel height. Photos narrower than about 1.59:1 (3:2, 4:3, portrait) appear about 3.7 % larger than in Photos, and their top edge runs up beside the cutout. 16:9 content is limited by the panel's width, so it looks the same as in Photos.
-- **Fill** crops the photo so every pixel of the panel is covered, the corners beside the cutout included. A small part behind the cutout is hidden.
+The viewer opens on the display under the pointer. It closes by itself when you switch to another app.
 
-The viewer opens on the display under the mouse pointer. It closes automatically when you switch to another app.
+### Back to Photos
 
-If you moved to another photo, closing with Esc, Q or ⌥Space leaves Photos at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
+If you moved to another photo and close with Esc, Q or ⌥Space, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
 
-Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with Photos' Spotlight command, then presses Esc in Photos to go back to the grid. Pressing a key in another app needs permission to control the computer: macOS asks the first time, or turn on EdgeToEdge under System Settings › Privacy & Security › Device Control and Data Access (called Accessibility before macOS 27), then quit and reopen EdgeToEdge, because macOS only applies it at launch. Without it, Photos shows the photo opened, and Esc in Photos takes you to the grid.
+Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with Photos' Spotlight command, then presses Esc in Photos to go back to the grid. Pressing a key in another app needs **Device Control and Data Access** (Accessibility before macOS 27). macOS asks the first time. You can also turn on EdgeToEdge under System Settings › Privacy & Security › Device Control and Data Access, then quit and reopen EdgeToEdge, because macOS only applies it at launch. Without it, Photos shows the photo opened, and Esc in Photos takes you to the grid.
 
-For testing without Photos, you can open local files:
+### Speed and memory
+
+Photos are requested from Photos itself at screen size, in HDR. The current photo loads first, then the next ones in the direction you're going. Photos you've seen stay in memory, up to an eighth of your RAM and at most 2 GB.
+
+RAW files take Photos about 1.5 s to render the first time; a lower-resolution version shows meanwhile. When you zoom in, EdgeToEdge loads the full-size image once and redraws only the visible part, sharp.
+
+## Privacy
+
+EdgeToEdge has no network code of its own. It reads your library on your Mac through PhotoKit. When an original is only in iCloud, Photos downloads it, as it would for itself.
+
+## Limits
+
+- Only the **System Photo Library** can be shown.
+- Live Photos are shown as stills.
+- A single photo selected in the grid (not opened) is browsed in library date order, because Photos only names the album for an opened photo.
+- While EdgeToEdge runs, ⌥Space opens the viewer instead of typing a non-breaking space in other apps.
+- If another app already uses ⌥Space, EdgeToEdge logs that. Open the viewer from the menu-bar icon instead.
+
+## Troubleshooting and testing
+
+While this log stream runs, EdgeToEdge logs load times and input events, which helps when something is slow:
+
+```bash
+/usr/bin/log stream --level debug --predicate 'subsystem == "local.edgetoedge"'
+```
+
+To test without Photos, open local files:
 
 ```bash
 open /Applications/EdgeToEdge.app --args --open ~/Pictures/a.heic ~/Movies/b.mov
@@ -76,15 +125,10 @@ open /Applications/EdgeToEdge.app --args --open ~/Pictures/a.heic ~/Movies/b.mov
 
 `--reveal <id>` does to Photos what closing the viewer does, for a PhotoKit id such as `9F3C…/L0/001`. Both options only apply when EdgeToEdge starts, so quit it first.
 
-## Limits
+## License
 
-- Only works with the library set as the **System Photo Library**, because PhotoKit can only read that library.
-- Live Photos are shown as stills.
-- A single photo selected in the grid (not opened) is browsed in library date order, because Photos only names the album for an opened photo.
-- While the log stream below runs, EdgeToEdge logs load times and input events, which helps when something is slow:
+MIT. See [LICENSE](LICENSE).
 
-  ```bash
-  /usr/bin/log stream --level debug --predicate 'subsystem == "local.edgetoedge"'
-  ```
-- While EdgeToEdge runs, ⌥Space opens the viewer instead of typing a non-breaking space in other apps.
-- If ⌥Space is already used by another app, EdgeToEdge logs that and you can open the viewer from the menu-bar icon instead.
+## Not affiliated with Apple
+
+EdgeToEdge is an independent project. It isn't made or endorsed by Apple. Apple, Photos, MacBook Pro and MacBook Air are trademarks of Apple Inc.
