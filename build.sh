@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds build/EdgeToEdge.app with the Command Line Tools (no Xcode project needed) and
-# installs it to /Applications.
+# Builds build/EdgeToEdge.app with the Command Line Tools (no Xcode project needed).
+# Installing is done by "Update (build and install).command", which builds outside of iCloud.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -22,21 +22,3 @@ xattr -cr "$APP" # codesign refuses bundles carrying Finder/provenance attribute
 codesign --force --sign "${IDENTITY:--}" "$APP"
 
 echo "Built $APP"
-
-# Install to /Applications, outside the iCloud-synced Documents folder. If EdgeToEdge is running,
-# quit it first and start the installed copy afterwards.
-DEST=/Applications/EdgeToEdge.app
-WAS_RUNNING=false
-if pgrep -x EdgeToEdge >/dev/null; then
-  WAS_RUNNING=true
-  pkill -x EdgeToEdge
-  while pgrep -x EdgeToEdge >/dev/null; do sleep 0.1; done
-fi
-rm -rf "$DEST"
-ditto "$APP" "$DEST"
-codesign --verify "$DEST"
-echo "Installed $DEST"
-if $WAS_RUNNING; then
-  open "$DEST"
-  echo "Restarted EdgeToEdge"
-fi

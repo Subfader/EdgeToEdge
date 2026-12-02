@@ -4,7 +4,7 @@
 
 EdgeToEdge was made for the MacBook Pro with PROLED XDR Display, whose small camera pill leaves almost the whole top of the screen free. It works the same on every MacBook Pro and MacBook Air with a notch.
 
-Browse in Photos as usual and press **⌥Space** to see your selection edge to edge. Press **⌥Space** or **Esc** again to go back to Photos.
+Browse in Photos as usual and press **⌥Space** to see your selection edge to edge. Press **Esc**, **Space** or **⌥Space** to go back to Photos.
 
 ## The problem
 
@@ -44,11 +44,11 @@ Photos has no plug-in point for its viewer, and System Integrity Protection keep
 ```bash
 git clone https://github.com/Subfader/EdgeToEdge.git
 cd EdgeToEdge
-./build.sh
+./"Update (build and install).command"
 open /Applications/EdgeToEdge.app
 ```
 
-`build.sh` compiles the app and installs it to `/Applications`. If EdgeToEdge is already running, it's restarted with the new version.
+You can also double-click **Update (build and install).command** in Finder. It copies the sources to `~/Developer/EdgeToEdge`, outside iCloud, builds there with `build.sh` and installs the app to `/Applications`. If EdgeToEdge is already running, it's restarted with the new version. `./build.sh` on its own only builds `build/EdgeToEdge.app`.
 
 A ↖↘ icon appears in the menu bar. To start EdgeToEdge at login, add it under System Settings › General › Login Items.
 
@@ -80,8 +80,8 @@ To step through just one album from the grid, select its photos with ⌘A first.
 | Actual pixels and back | Double-tap | Double-click; two-finger double-tap | Z |
 | Move around while zoomed | Drag | Drag; two-finger scroll | |
 | Switch Fit / Fill (remembered) | | | F |
+| Close and go back to Photos | | | Esc, Space or ⌥Space |
 | Play / pause video | | | Space |
-| Close and go back to Photos | | | Esc, Q or ⌥Space |
 
 Fit / Fill can also be switched from the menu-bar icon.
 
@@ -89,7 +89,7 @@ The viewer opens on the display under the pointer. It closes by itself when you 
 
 ### Back to Photos
 
-If you moved to another photo and close with Esc, Q or ⌥Space, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
+If you moved to another photo and close with Esc, Space or ⌥Space, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
 
 Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with Photos' Spotlight command, then presses Esc in Photos to go back to the grid. Pressing a key in another app needs **Device Control and Data Access** (Accessibility before macOS 27). macOS asks the first time. You can also turn on EdgeToEdge under System Settings › Privacy & Security › Device Control and Data Access, then quit and reopen EdgeToEdge, because macOS only applies it at launch. Without it, Photos shows the photo opened, and Esc in Photos takes you to the grid.
 
@@ -107,6 +107,7 @@ EdgeToEdge has no network code of its own. It reads your library on your Mac thr
 
 - Only the **System Photo Library** can be shown.
 - Live Photos are shown as stills.
+- On a video, Space plays and pauses, as in Photos. Close it with Esc or ⌥Space.
 - A single photo selected in the grid (not opened) is browsed in library date order, because Photos only names the album for an opened photo.
 - While EdgeToEdge runs, ⌥Space opens the viewer instead of typing a non-breaking space in other apps.
 - If another app already uses ⌥Space, EdgeToEdge logs that. Open the viewer from the menu-bar icon instead.

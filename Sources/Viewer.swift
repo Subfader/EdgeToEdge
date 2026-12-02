@@ -53,8 +53,9 @@ enum Prefs {
     }
 }
 
-/// Shows a list of photos/videos edge-to-edge on one screen. Esc closes, ←/→ or a swipe navigates,
-/// F switches Fit/Fill, pinch / double-click / Z zooms, drag pans, Space plays/pauses video.
+/// Shows a list of photos/videos edge-to-edge on one screen. Esc or Space closes (on a video Space
+/// plays/pauses, as in Photos), ←/→ or a swipe navigates, F switches Fit/Fill, pinch / double-click / Z
+/// zooms, drag pans.
 @MainActor
 final class Viewer {
     var onClose: (() -> Void)?
@@ -119,7 +120,7 @@ final class Viewer {
         load()
     }
 
-    /// `returningToPhotos`: you closed it yourself (Esc, Q, ⌥Space) rather than by switching to
+    /// `returningToPhotos`: you closed it yourself (Esc, Space, ⌥Space) rather than by switching to
     /// another app, so if you came from Photos and moved on to another photo, Photos opens that one.
     func close(returningToPhotos: Bool = false) {
         guard !isClosed else { return }
@@ -153,13 +154,15 @@ final class Viewer {
         case kVK_Escape: close(returningToPhotos: true)
         case kVK_RightArrow, kVK_DownArrow: _ = step(1)
         case kVK_LeftArrow, kVK_UpArrow: _ = step(-1)
-        case kVK_Space: togglePlayback()
+        case kVK_Space:
+            // As in Photos: Space plays/pauses a video and closes a photo. A held-down Space (still
+            // down from the ⌥Space that opened the viewer) doesn't close it again.
+            if items[index].isVideo { togglePlayback() } else if !event.isARepeat { close(returningToPhotos: true) }
         case kVK_ANSI_KeypadPlus: view.zoom(by: 1.5)
         case kVK_ANSI_KeypadMinus: view.zoom(by: 1 / 1.5)
         default:
             // Letters by character, so they work on any keyboard layout (Z is elsewhere on QWERTZ).
             switch event.charactersIgnoringModifiers?.lowercased() {
-            case "q": close(returningToPhotos: true)
             case "z": view.toggleZoom()
             case "+", "=": view.zoom(by: 1.5)
             case "-": view.zoom(by: 1 / 1.5)
