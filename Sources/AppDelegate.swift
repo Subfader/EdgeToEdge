@@ -25,9 +25,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             present(MediaList(args[(flag + 1)...].map { MediaItem.file(URL(fileURLWithPath: $0)) }))
         }
         // `--reveal <id>` runs what closing the viewer does to Photos: that photo, selected in the grid.
-        if let flag = args.firstIndex(of: "--reveal"), flag + 1 < args.count {
-            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Photos").first?.activate()
-            PhotosBridge.reveal(id: args[flag + 1])
+        // `--edit <id>` runs what Return does: that photo, open in Photos' editor.
+        for (flag, edit) in [("--reveal", false), ("--edit", true)] {
+            if let i = args.firstIndex(of: flag), i + 1 < args.count {
+                NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Photos").first?.activate()
+                PhotosBridge.reveal(id: args[i + 1], edit: edit)
+            }
         }
     }
 

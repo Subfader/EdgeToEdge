@@ -53,9 +53,9 @@ enum Prefs {
     }
 }
 
-/// Shows a list of photos/videos edge-to-edge on one screen. Esc or Space closes (on a video Space
-/// plays/pauses, as in Photos), ←/→ or a swipe navigates, F switches Fit/Fill, pinch / double-click / Z
-/// zooms, drag pans.
+/// Shows a list of photos/videos edge-to-edge on one screen. Esc, Space or a two-finger swipe down
+/// closes (on a video Space plays/pauses, as in Photos), Return closes and opens the item in Photos' editor, ←/→ or a swipe
+/// navigates, F switches Fit/Fill, pinch / double-click / Z zooms, drag pans.
 @MainActor
 final class Viewer {
     var onClose: (() -> Void)?
@@ -94,6 +94,7 @@ final class Viewer {
         loader.fill = Prefs.fill
         view.onKey = { [weak self] in self?.handleKey($0) ?? false }
         view.onStep = { [weak self] in self?.step($0) ?? false }
+        view.onDismiss = { [weak self] in self?.close(returningToPhotos: true) }
         view.onGeometryChange = { [weak self] in self?.scheduleDetail() }
         loader.onImage = { [weak self] i, image in
             guard let self, i == self.index, !self.isClosed else { return }
@@ -120,9 +121,10 @@ final class Viewer {
         load()
     }
 
-    /// `returningToPhotos`: you closed it yourself (Esc, Space, ⌥Space) rather than by switching to
+    /// `returningToPhotos`: you closed it yourself (Esc, Space, ⌥Space, swipe down) rather than by switching to
     /// another app, so if you came from Photos and moved on to another photo, Photos opens that one.
-    func close(returningToPhotos: Bool = false) {
+    /// `editing`: you closed it with Return, so Photos opens the item you ended on in its editor.
+    func close(returningToPhotos: Bool = false, editing: Bool = false) {
         guard !isClosed else { return }
         isClosed = true
         if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
@@ -130,6 +132,17 @@ final class Viewer {
         detailGeneration += 1
         loader.cancelAll()
         stopVideo()
+        if editing, case .asset(let asset) = items[index] {
+            // Keep covering the screen until Photos is in its editor (at most 3 s), as below.
+            let panel = panel
+            PhotosBridge.reveal(id: asset.localIdentifier, edit: true) { panel.orderOut(nil) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { panel.orderOut(nil) }
+            // Photos gets the keyboard, wherever you came from. A Photos that isn't running is
+            // started by `reveal`, and comes to the front by itself.
+            NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Photos").first?.activate()
+            onClose?()
+            return
+        }
         if returningToPhotos, index != startIndex, previousApp?.bundleIdentifier == "com.apple.Photos",
            case .asset(let asset) = items[index] {
             // Photos can only get there by opening the photo and going back to the grid. Keep
@@ -158,6 +171,9 @@ final class Viewer {
             // As in Photos: Space plays/pauses a video and closes a photo. A held-down Space (still
             // down from the ⌥Space that opened the viewer) doesn't close it again.
             if items[index].isVideo { togglePlayback() } else if !event.isARepeat { close(returningToPhotos: true) }
+        case kVK_Return, kVK_ANSI_KeypadEnter:
+            // A held-down key from the app you came from doesn't close it right away.
+            if !event.isARepeat { close(returningToPhotos: true, editing: true) }
         case kVK_ANSI_KeypadPlus: view.zoom(by: 1.5)
         case kVK_ANSI_KeypadMinus: view.zoom(by: 1 / 1.5)
         default:

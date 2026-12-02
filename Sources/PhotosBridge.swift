@@ -75,31 +75,65 @@ enum PhotosBridge {
     }
 
     /// Leaves Photos at `id` (a PhotoKit local identifier), selected in its library grid, so it's at
-    /// the photo you last looked at when you go back. Calls `done` once Photos is there (or has given up).
+    /// the photo you last looked at when you go back. With `edit`, Photos opens it in its editor
+    /// instead, and is started first if it isn't running. Calls `done` once Photos is there (or has
+    /// given up).
     ///
     /// Scripts can't set Photos' selection. Its `spotlight` command is the only way to point it at
-    /// an item, and it opens the photo. Then EdgeToEdge presses Esc in Photos, as you would, which
-    /// goes back to the grid with that photo selected. Pressing keys in another app needs
-    /// Accessibility access; without it Photos stays on the opened photo.
+    /// an item, and it opens the photo. Then EdgeToEdge presses a key in Photos, as you would: Esc
+    /// goes back to the grid with that photo selected, Return opens the editor. Pressing keys in
+    /// another app needs Accessibility access; without it Photos stays on the opened photo.
     @MainActor
-    static func reveal(id: String, whenDone done: @escaping @MainActor () -> Void = {}) {
-        guard let photos = NSRunningApplication.runningApplications(withBundleIdentifier: photosID).first else { return done() }
+    static func reveal(id: String, edit: Bool = false, whenDone done: @escaping @MainActor () -> Void = {}) {
+        if let photos = NSRunningApplication.runningApplications(withBundleIdentifier: photosID).first {
+            hand(id: id, edit: edit, to: photos.processIdentifier, justLaunched: false, whenDone: done)
+        } else if edit, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: photosID) {
+            // Editing is worth starting Photos for; going back to it isn't.
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { photos, _ in
+                DispatchQueue.main.async {
+                    guard let photos else { return done() }
+                    hand(id: id, edit: true, to: photos.processIdentifier, justLaunched: true, whenDone: done)
+                }
+            }
+        } else {
+            done()
+        }
+    }
+
+    @MainActor
+    private static func hand(id: String, edit: Bool, to pid: pid_t, justLaunched: Bool,
+                             whenDone done: @escaping @MainActor () -> Void) {
         let canPressKeys = CGPreflightPostEventAccess()
         if !canPressKeys { CGRequestPostEventAccess() } // macOS asks once, then it's up to System Settings
-        let pid = photos.processIdentifier
         let start = CFAbsoluteTimeGetCurrent()
         DispatchQueue.global(qos: .userInitiated).async {
             defer { DispatchQueue.main.async { done() } }
             do {
-                try send(event("IPXS", "spot", mediaItem(id)), waitForReply: canPressKeys)
+                // A Photos that is just starting doesn't answer until it has opened the library.
+                for attempt in 0... {
+                    do {
+                        try send(event("IPXS", "spot", mediaItem(id)), waitForReply: canPressKeys || justLaunched)
+                        break
+                    } catch {
+                        guard justLaunched, attempt < 30 else { throw error }
+                        Thread.sleep(forTimeInterval: 0.5)
+                    }
+                }
                 guard canPressKeys else { return }
-                // Esc only once Photos has the photo open (its selection then names an album):
+                // The key only once Photos has the photo open (its selection then names an album):
                 // in the grid, Esc would do something else.
-                guard try waitForSelection(of: id, open: true) else {
+                guard try waitForSelection(of: id, open: true, seconds: justLaunched ? 10 : 2) else {
                     logger.error("Photos didn't open \(id, privacy: .public); left it as it is")
                     return
                 }
-                pressEscape(in: pid)
+                if edit {
+                    press(kVK_Return, in: pid)
+                    Thread.sleep(forTimeInterval: 0.4) // Photos' switch into the editor
+                    let ms = (CFAbsoluteTimeGetCurrent() - start) * 1000
+                    logger.debug("opened \(id, privacy: .public) in Photos' editor after \(ms, format: .fixed(precision: 0)) ms")
+                    return
+                }
+                press(kVK_Escape, in: pid)
                 guard try waitForSelection(of: id, open: false) else {
                     logger.error("Photos didn't go back to the grid from \(id, privacy: .public)")
                     return
@@ -113,9 +147,9 @@ enum PhotosBridge {
         }
     }
 
-    /// Polls Photos' selection, every 50 ms for up to 2 s, until it is `id`: opened, or in the grid.
-    private static func waitForSelection(of id: String, open: Bool) throws -> Bool {
-        for _ in 0..<40 {
+    /// Polls Photos' selection, every 50 ms for up to `seconds`, until it is `id`: opened, or in the grid.
+    private static func waitForSelection(of id: String, open: Bool, seconds: Double = 2) throws -> Bool {
+        for _ in 0..<Int(seconds * 20) {
             if let first = try currentSelection().first, first.id == id, (first.albumID != nil) == open { return true }
             Thread.sleep(forTimeInterval: 0.05)
         }
@@ -166,9 +200,9 @@ enum PhotosBridge {
         return (1...result.numberOfItems).compactMap { result.atIndex($0).flatMap(selected(from:)) }
     }
 
-    private static func pressEscape(in pid: pid_t) {
+    private static func press(_ keyCode: Int, in pid: pid_t) {
         for down in [true, false] {
-            guard let key = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Escape), keyDown: down) else { return }
+            guard let key = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(keyCode), keyDown: down) else { return }
             key.flags = [] // not ⌥Esc while you still hold ⌥ from ⌥Space
             key.postToPid(pid)
         }

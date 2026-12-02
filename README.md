@@ -4,7 +4,7 @@
 
 EdgeToEdge was made for the MacBook Pro with PROLED XDR Display, whose small camera pill leaves almost the whole top of the screen free. It works the same on every MacBook Pro and MacBook Air with a notch.
 
-Browse in Photos as usual and press **⌥Space** to see your selection edge to edge. Press **Esc**, **Space** or **⌥Space** to go back to Photos.
+Browse in Photos as usual and press **⌥Space** to see your selection edge to edge. Press **Esc**, **Space** or **⌥Space** to go back to Photos, or **Return** to edit the photo there.
 
 ## The problem
 
@@ -30,7 +30,7 @@ Photos has no plug-in point for its viewer, and System Integrity Protection keep
 1. Browse in Photos as usual and press **⌥Space**.
 2. EdgeToEdge asks Photos what's selected (AppleScript) and loads it from your library with PhotoKit: the full-quality version with your edits, in HDR.
 3. It shows it in a borderless window above the menu bar that covers the whole display.
-4. Press **Esc** to go back to Photos, at the photo you ended on.
+4. Press **Esc** to go back to Photos, at the photo you ended on, or **Return** to open that photo in Photos' editor.
 
 ## Requirements
 
@@ -80,7 +80,8 @@ To step through just one album from the grid, select its photos with ⌘A first.
 | Actual pixels and back | Double-tap | Double-click; two-finger double-tap | Z |
 | Move around while zoomed | Drag | Drag; two-finger scroll | |
 | Switch Fit / Fill (remembered) | | | F |
-| Close and go back to Photos | | | Esc, Space or ⌥Space |
+| Close and go back to Photos | | Two-finger swipe down | Esc, Space or ⌥Space |
+| Close and edit the photo in Photos | | | Return |
 | Play / pause video | | | Space |
 
 Fit / Fill can also be switched from the menu-bar icon.
@@ -89,9 +90,11 @@ The viewer opens on the display under the pointer. It closes by itself when you 
 
 ### Back to Photos
 
-If you moved to another photo and close with Esc, Space or ⌥Space, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
+If you moved to another photo and close with Esc, Space, ⌥Space or a two-finger swipe down, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
 
-Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with Photos' Spotlight command, then presses Esc in Photos to go back to the grid. Pressing a key in another app needs **Device Control and Data Access** (Accessibility before macOS 27). macOS asks the first time. You can also turn on EdgeToEdge under System Settings › Privacy & Security › Device Control and Data Access, then quit and reopen EdgeToEdge, because macOS only applies it at launch. Without it, Photos shows the photo opened, and Esc in Photos takes you to the grid.
+If you close with Return, Photos opens the photo you ended on in its editor, wherever you opened the viewer from. If Photos isn't running, it's started first.
+
+Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with Photos' Spotlight command, then presses Esc in Photos to go back to the grid, or Return to open the editor. Pressing a key in another app needs **Device Control and Data Access** (Accessibility before macOS 27). macOS asks the first time. You can also turn on EdgeToEdge under System Settings › Privacy & Security › Device Control and Data Access, then quit and reopen EdgeToEdge, because macOS only applies it at launch. Without it, Photos shows the photo opened: Esc in Photos takes you to the grid, Return to the editor.
 
 ### Speed and memory
 
@@ -126,7 +129,7 @@ To test without Photos, open local files:
 open /Applications/EdgeToEdge.app --args --open ~/Pictures/a.heic ~/Movies/b.mov
 ```
 
-`--reveal <id>` does to Photos what closing the viewer does, for a PhotoKit id such as `9F3C…/L0/001`. Both options only apply when EdgeToEdge starts, so quit it first.
+`--reveal <id>` does to Photos what closing the viewer does, for a PhotoKit id such as `9F3C…/L0/001`. `--edit <id>` does what closing with Return does. These options only apply when EdgeToEdge starts, so quit it first.
 
 ## License
 

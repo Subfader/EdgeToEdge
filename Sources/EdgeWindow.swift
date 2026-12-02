@@ -50,7 +50,8 @@ final class EdgePanel: NSPanel {
 ///
 /// Gestures go through gesture recognizers, which on macOS 27 take touch-screen touches as well
 /// as trackpad and mouse input: drag or swipe = next/previous (or pan when zoomed), pinch = zoom,
-/// double-click / double-tap = zoom to actual pixels and back.
+/// double-click / double-tap = zoom to actual pixels and back. On the trackpad, two fingers swiped
+/// down close the viewer.
 final class EdgeView: NSView {
     struct DetailRequest {
         let unitRect: CGRect     // visible part of the photo, 0…1, origin bottom-left
@@ -61,6 +62,8 @@ final class EdgeView: NSView {
     var onKey: ((NSEvent) -> Bool)?
     /// Asks to move by ±1; returns false at either end of the list.
     var onStep: ((Int) -> Bool)?
+    /// Asks to close, as Esc does.
+    var onDismiss: (() -> Void)?
     var onGeometryChange: (() -> Void)?
 
     /// Fill crops the photo to cover every pixel; Fit shows all of it, using the full panel height.
@@ -79,7 +82,7 @@ final class EdgeView: NSView {
     private let hud = NSVisualEffectView()
     private let hudLabel = NSTextField(labelWithString: "")
     private var hudFade: DispatchWorkItem?
-    private var swipeX: CGFloat = 0
+    private var swipe = CGPoint.zero // two-finger scroll so far, in scrolling deltas
     private var panIsSwipe = false
     private var lastPan = CGPoint.zero
     private var pinchStartZoom: CGFloat = 1
@@ -429,7 +432,8 @@ final class EdgeView: NSView {
         if zoom > 1 { NSCursor.openHand.set() }
     }
 
-    /// Mouse wheel zooms; on the trackpad two fingers pan when zoomed and swipe to the next photo when not.
+    /// Mouse wheel zooms. On the trackpad two fingers pan when zoomed; when not, a swipe sideways goes
+    /// to the next/previous photo and a swipe down closes.
     override func scrollWheel(with event: NSEvent) {
         guard event.hasPreciseScrollingDeltas else {
             guard event.scrollingDeltaY != 0 else { return }
@@ -442,14 +446,22 @@ final class EdgeView: NSView {
         }
         switch event.phase {
         case .began:
-            swipeX = 0
+            swipe = .zero
         case .changed:
-            swipeX += event.scrollingDeltaX
+            swipe.x += event.scrollingDeltaX
+            swipe.y += event.scrollingDeltaY
         case .ended:
-            // Direction the fingers moved, regardless of the "natural scrolling" setting.
-            let fingers = event.isDirectionInvertedFromDevice ? swipeX : -swipeX
-            if abs(fingers) > 40 { _ = onStep?(fingers < 0 ? 1 : -1) }
-            swipeX = 0
+            // Direction the fingers moved (right and down positive), regardless of the "natural
+            // scrolling" setting. Whichever way they moved more decides.
+            let sign: CGFloat = event.isDirectionInvertedFromDevice ? 1 : -1
+            let fingers = CGPoint(x: swipe.x * sign, y: swipe.y * sign)
+            logger.debug("gesture two-finger swipe ended dx \(fingers.x, format: .fixed(precision: 0)) dy \(fingers.y, format: .fixed(precision: 0))")
+            if abs(fingers.x) >= abs(fingers.y) {
+                if abs(fingers.x) > 40 { _ = onStep?(fingers.x < 0 ? 1 : -1) }
+            } else if fingers.y > 60 {
+                onDismiss?()
+            }
+            swipe = .zero
         default:
             break
         }
