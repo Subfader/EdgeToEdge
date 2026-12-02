@@ -20,9 +20,7 @@ You need Command Line Tools (`xcode-select --install`). Xcode isn't required.
 ./build.sh
 ```
 
-```bash
-cp -R build/EdgeToEdge.app /Applications/
-```
+`build.sh` builds the app and installs it to `/Applications`, outside iCloud-synced folders such as Documents. If EdgeToEdge is running, it's restarted with the new version. Start it the first time with:
 
 ```bash
 open /Applications/EdgeToEdge.app
@@ -73,10 +71,10 @@ Scripts can't set Photos' selection. EdgeToEdge therefore opens the photo with P
 For testing without Photos, you can open local files:
 
 ```bash
-open build/EdgeToEdge.app --args --open ~/Pictures/a.heic ~/Movies/b.mov
+open /Applications/EdgeToEdge.app --args --open ~/Pictures/a.heic ~/Movies/b.mov
 ```
 
-`--reveal <id>` does to Photos what closing the viewer does, for a PhotoKit id such as `9F3C…/L0/001`.
+`--reveal <id>` does to Photos what closing the viewer does, for a PhotoKit id such as `9F3C…/L0/001`. Both options only apply when EdgeToEdge starts, so quit it first.
 
 ## Limits
 
