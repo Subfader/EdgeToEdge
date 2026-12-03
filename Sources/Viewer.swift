@@ -63,6 +63,7 @@ final class Viewer {
     private let items: MediaList
     private var index: Int
     private let startIndex: Int
+    private let screen: NSScreen
     private let panel: EdgePanel
     private let view: EdgeView
     private let loader: ImageLoader
@@ -70,6 +71,7 @@ final class Viewer {
     private var player: AVPlayer?
     private var videoRequest: PHImageRequestID?
     private var resignObserver: NSObjectProtocol?
+    private var brightnessBoost: BrightnessBoost?
     private var isClosed = false
     private var detailWork: DispatchWorkItem?
     private var detailGeneration = 0 // ignores renders for a zoom/pan the user has already left
@@ -79,6 +81,7 @@ final class Viewer {
         self.items = items
         index = start
         startIndex = start
+        self.screen = screen
         panel = EdgePanel(screen: screen)
         view = EdgeView(frame: NSRect(origin: .zero, size: screen.frame.size))
         loader = ImageLoader(
@@ -103,6 +106,7 @@ final class Viewer {
     }
 
     func show() {
+        brightnessBoost = BrightnessBoost(screen: screen) // full brightness while open; set back in close()
         panel.orderFrontRegardless()
         panel.makeKey()
         panel.makeFirstResponder(view)
@@ -127,6 +131,8 @@ final class Viewer {
     func close(returningToPhotos: Bool = false, editing: Bool = false) {
         guard !isClosed else { return }
         isClosed = true
+        brightnessBoost?.end()
+        brightnessBoost = nil
         if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
         detailWork?.cancel()
         detailGeneration += 1

@@ -88,6 +88,8 @@ Fit / Fill can also be switched from the menu-bar icon.
 
 The viewer opens on the display under the pointer. It closes by itself when you switch to another app.
 
+While the viewer is open, that display runs at full brightness. When it closes, the brightness goes back to where it was, unless you changed it with the brightness keys meanwhile. This works on the built-in display and Apple's own external displays.
+
 ### Back to Photos
 
 If you moved to another photo and close with Esc, Space, ⌥Space or a two-finger swipe down, Photos is left at that photo, selected in the library grid. If you didn't move, or you left by switching apps, Photos stays as it was.
